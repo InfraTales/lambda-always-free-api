@@ -33,7 +33,20 @@ Every write is a DynamoDB conditional write. A create never overwrites, an updat
 | Table | Provisioned, 5 read and 5 write units, no auto scaling | The always-free DynamoDB capacity is for provisioned tables only |
 | Logs | JSON, 1-week retention, system log level WARN | A successful request writes no log bytes |
 
-[docs/cost.md](docs/cost.md) shows the math and the sources.
+[docs/cost.md](docs/cost.md) shows the math and the sources. Treat $0 as a
+bounded estimate, not a guarantee: it holds only while this API's share of the
+account-wide always-free allowances lasts, and the reserved-concurrency
+ceiling above is the modelled worst case if traffic goes wrong.
+
+## When not to use this
+
+- You need a public, anonymous, or browser-facing API: every request here is
+  SigV4-signed by an IAM identity.
+- You need throughput above the reserved-concurrency cap: the same cap that
+  bounds the bill also throttles bursts (callers see 429s).
+- Other workloads already consume the account's always-free allowances:
+  the allowances are shared, so this API can bill even at low traffic.
+  Alarms notify; they do not stop traffic or spending.
 
 ## Deploy
 
@@ -107,6 +120,24 @@ npm run destroy
 
 The stack keeps the bookmarks table on purpose. Delete it in the DynamoDB console when you're sure.
 
----
+## The $0 / always-free series
 
-Created by Rahul Ladumor / InfraTales, under the MIT-0 license
+This repo is one of six InfraTales repos about staying inside AWS always-free
+allowances. "$0" here means $0 only while usage stays within those allowances;
+allowances are account-wide, so other workloads in the same account count too.
+
+- [lambda-always-free-api](https://github.com/InfraTales/lambda-always-free-api) — an API inside Lambda's always-free tier
+- [aws-zero-spend-guardrails](https://github.com/InfraTales/aws-zero-spend-guardrails) — budgets, alerts and a spend freeze for a new account
+- [dynamodb-always-free-design](https://github.com/InfraTales/dynamodb-always-free-design) — DynamoDB design around the always-free capacity
+- [cognito-free-auth](https://github.com/InfraTales/cognito-free-auth) — authentication within the free allowance
+- [free-scheduled-workflows](https://github.com/InfraTales/free-scheduled-workflows) — scheduled workflows within free allowances
+- [free-tier-observability](https://github.com/InfraTales/free-tier-observability) — observability within free allowances
+
+Licensed MIT-0.
+
+## About
+
+Created by Rahul Ladumor / [InfraTales](https://github.com/InfraTales).
+More production-AWS writing and reference architectures:
+[rahulladumor.com](https://rahulladumor.com).
+
